@@ -15,6 +15,7 @@ import * as pg from "./pager.js";
 import { closeSheet, drawForm, getForm, openForm, readForm } from "./sheet.js";
 import { fabMenu, pageHead, routeNav, secHead } from "./ui.js";
 import { filterBar, summaryHTML } from "./health-nav.js";
+import { peopleBlockHTML, personAct } from "./health-people.js";
 import { render } from "./views.js";
 import { attachHTML, attachPayload, attachReset } from "./attach.js";
 
@@ -46,7 +47,8 @@ function metricMeta(m, data){
 const show = (meta, v) => (v == null ? "–" : meta.dim ? toShow(meta.dim, v, sys()) : +(+v).toFixed(2));
 const showPoint = (m, meta, p) => (m === "bp" ? `${Math.round(p.v)}/${p.v2 != null ? Math.round(p.v2) : "–"}` : show(meta, p.v));
 
-const profileData0 = key => (hl.profileOf(key) || {}).data || {};
+/** 档案内容；家人档案的出生日期存在 hl_people 里，这里补进来，算年龄的地方（计划、AI）才看得到 */
+const profileData0 = key => { const d = (hl.profileOf(key) || {}).data || {}, w = key.startsWith("p:") ? hl.person(key) : null; return w && w.birth && !d.birth ? { ...d, birth: w.birth } : d; };
 /* ---- 页面 ---- */
 function viewHealth(){
   if (S.hl.error === "missing") return `<div class="empty">${t("数据库还没有健康的表。")}<br>${t("请在 Supabase 执行 baby-log 仓库本地的")} <code>supabase/migrations/026_shepherd_health.sql</code>${t("，然后刷新。")}</div>`;
@@ -246,7 +248,7 @@ function measuresHTML(who){
 /* 档案 */
 function profileHTML(who){
   const p = (hl.profileOf(who.key) || {}).data || {}, s = sys();
-  const birth = who.kid ? who.birth : p.birth, age = ageYears(birth, S.day);
+  const birth = who.kid || who.elder ? who.birth : p.birth, age = ageYears(birth, S.day);
   const row = (k, v) => `<div class="hl-prof-row"><span class="muted">${t(k)}</span><span>${v ? esc(v) : `<span class="muted">—</span>`}</span></div>`;
   const sex = { f: "女", m: "男", o: "其他" }[p.sex];
   return `<div class="panel hl-prof">
@@ -255,6 +257,7 @@ function profileHTML(who){
     ${!who.kid ? row("身高", p.height_cm ? `${toShow("length", p.height_cm, s)} ${unitOf("length", s)}` : "") : ""}
     ${row("过敏", p.allergies)}${row("既往病史", p.conditions)}${row("长期用药", p.meds)}${row("目标", p.goals)}${row("备注", p.notes)}
     <div class="ui-acts btns"><button class="ui-btn" data-tone="primary" data-hl="edit-profile">${t("编辑档案")}</button></div></div>
+    ${peopleBlockHTML(who)}
     ${who.kid ? `<p class="small muted">${t("孩子的出生日期、身高体重在小月亮里改。")}</p>` : ""}
     ${secHead(t("单位"))}<div class="seg" role="group" aria-label="${esc(t("单位"))}"><button data-hl="units" data-v="metric" aria-pressed="${s === "metric"}">${t("公制（kg / cm / °C / mmol/L）")}</button><button data-hl="units" data-v="us" aria-pressed="${s === "us"}">${t("美制（lb / in / °F / mg/dL）")}</button></div>
     <p class="small muted" style="margin-top:6px">${t("只影响这台设备上的显示；数据库统一按公制存。")}</p>`;
@@ -432,7 +435,7 @@ function openMeasure(m){
 function openProfile(){
   const ui = UI(), who = hl.person(ui.who), s = sys(), p = (hl.profileOf(ui.who) || {}).data || {};
   openForm(t("{name} 的健康档案", { name: who.name }), [
-    ...(who.kid ? [] : [{ k: "birth", label: "出生日期", type: "date", past: true }]),
+    ...(who.kid || who.elder ? [] : [{ k: "birth", label: "出生日期", type: "date", past: true }]),
     { k: "sex", label: "性别", type: "seg", opts: [["f", "女"], ["m", "男"], ["o", "其他"]] },
     ...(who.kid ? [] : [{ k: "height", label: t("身高（{u}）", { u: unitOf("length", s) }), type: "num", step: .1, hint: "算 BMI 用；就诊记了身高就以最近一次为准" }]),
     { k: "allergies", label: "过敏", type: "text", ph: "青霉素、花生……" },
@@ -442,7 +445,7 @@ function openProfile(){
     { k: "notes", label: "备注", type: "area", rows: 2 }
   ], { ...p, height: toShow("length", p.height_cm, s) }, async d => {
     const data = { ...p, sex: d.sex || null, allergies: d.allergies || "", conditions: d.conditions || "", meds: d.meds || "", goals: d.goals || "", notes: d.notes || "" };
-    if (!who.kid) { data.birth = d.birth || null; data.height_cm = fromShow("length", d.height, s); }
+    if (!who.kid) { if (!who.elder) data.birth = d.birth || null; data.height_cm = fromShow("length", d.height, s); }
     await hl.saveProfile(ui.who, data); closeSheet(); toast(t("已保存"));
   });
 }
@@ -499,6 +502,7 @@ async function hlAct(act, btn){
     case "edit-lab": { const x = S.hl.labs.find(y => y.id === d.id); if (x) openLab(x); return; }
     case "edit-measure": { const m = S.hl.measures.find(y => y.id === d.id); if (m) openMeasure(m); return; }
     case "edit-profile": openProfile(); return;
+    case "person-new": case "person-edit": personAct(act, ui); return;
     case "ai-go": await aiGo(d.v); return;
     case "ai-labs-clear": { readForm(); const f = getForm(); if (f) { f.draft._labs = []; drawForm(); } return; }
   }

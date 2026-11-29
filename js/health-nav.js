@@ -3,6 +3,7 @@ import { S } from "./core/state.js";
 import { dueItems, labFlag, daysBetween } from "./health-lib.js";
 import { kpiCard } from "./kpi.js";
 import { fbar } from "./ui.js";
+import { canAdd } from "./health-people.js";
 
 /* ============ 健康页的统一头部：筛选条（人员 + 眼睛）、概览顶部的四张摘要卡 ============
    筛选条用全站同一个 fbar：点「筛选」展开面板，里面有
@@ -13,7 +14,7 @@ import { fbar } from "./ui.js";
 let pageBar = null;
 const setPageBar = spec => { pageBar = spec; };
 function filterBar(ui, ppl, title = ""){
-  const who = { label: "人员", opts: ppl.map(p => ({ label: `${p.kid ? "🧒 " : ""}${p.name}${p.me ? ` (${t("我")})` : ""}`, attrs: `data-hl="who" data-key="${p.key}"`, on: p.key === ui.who })) };
+  const who = { label: "人员", opts: ppl.map(p => ({ label: `${p.kid ? "🧒 " : p.elder ? "👴 " : ""}${p.name}${p.me ? ` (${t("我")})` : ""}`, attrs: `data-hl="who" data-key="${p.key}"`, on: p.key === ui.who })).concat(canAdd() ? [{ label: t("＋ 添加家人"), attrs: 'data-hl="person-new"' }] : []) };
   const eye = { label: "👁 健康数值", opts: [{ label: t("隐藏"), attrs: 'data-hl="eye" data-v="0"', on: !ui.show }, { label: t("显示"), attrs: 'data-hl="eye" data-v="1"', on: !!ui.show }] };
   const pb = pageBar || {}; pageBar = null;
   return fbar({ id: "hl", title, q: pb.q || null, groups: [who, eye, ...(pb.groups || [])] });

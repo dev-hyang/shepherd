@@ -9,12 +9,14 @@ import { readPaged, toast } from "./core/util.js";
    数据量小（一家人一年几十次就诊、几百条化验和测量）：登录后整批读进内存（readPaged，不被 1000 行截断），在内存里算走势和待办。
    孩子：列表读小月亮的 children 表（没有就读 families.settings.children），身高体重读 entries 里 type = 'baby' 的记录，只读。
    这里不和爱家小助手关联：那是另一个 Supabase 项目。 */
-S.hl = { loaded: false, error: null, profiles: [], visits: [], labs: [], measures: [], templates: [], activity: [], plansOk: false, kids: [], growth: {} };
+S.hl = { loaded: false, error: null, people: [], peopleOk: false, profiles: [], visits: [], labs: [], measures: [], templates: [], activity: [], plansOk: false, kids: [], growth: {} };
 
 const TABLES = { profiles: "hl_profiles", visits: "hl_visits", labs: "hl_labs", measures: "hl_measures" };
 /* 阶段 2–4（迁移 027）：自建模版、训练 / 饮食记录。没建这两张表时 plansOk = false：内置模版照常能看，只是不能记录；026 的功能不受影响 */
 const PLAN_TABLES = { templates: "hl_templates", activity: "hl_activity" };
-const ALL_TABLES = { ...TABLES, ...PLAN_TABLES };
+/* 家人档案（迁移 030）：没有账号的人（爷爷奶奶等），只有家主能读写；subject = "p:<hl_people.id>"。表没建时 peopleOk = false，只是不能添加 */
+const PEOPLE_TABLE = "hl_people";
+const ALL_TABLES = { ...TABLES, ...PLAN_TABLES, people: PEOPLE_TABLE };
 const me = () => S.user.id;
 const missingTable = err => err && (err.code === "42P01" || err.code === "PGRST205" || /schema cache|does not exist/i.test(err.message || ""));
 async function run(p, msg){ const { data, error } = await p; if (error) { console.error(error); toast(t(msg || "云端保存失败") + (error.message ? "：" + String(error.message).slice(0, 80) : "")); throw error; } return data; }
@@ -38,6 +40,8 @@ async function loadHealth(){
   S.hl.plansOk = !tp.error && !ac.error;
   if (!S.hl.plansOk) console.warn("[health] 027 not applied?", (tp.error || ac.error).message);
   S.hl.templates = tp.data || []; S.hl.activity = ac.data || [];
+  const pp = await readPaged(() => SB.client.from(PEOPLE_TABLE).select("*").order("created_at").order("id"));
+  S.hl.peopleOk = !pp.error; S.hl.people = pp.data || [];
   await loadKids();
   S.hl.loaded = true;
 }
@@ -63,11 +67,12 @@ async function loadKids(){
   }
 }
 
-/* ---- 家里的人：我 → 其他大人 → 孩子 ---- */
+/* ---- 家里的人：我 → 其他大人 → 家人档案（家主才看得到）→ 孩子 ---- */
 function people(){
   const out = [];
   if (S.user) out.push({ key: "u:" + me(), name: memberName(me()), kid: false, me: true });
   for (const uid of Object.keys(S.members || {})) if (uid !== (S.user && S.user.id)) out.push({ key: "u:" + uid, name: memberName(uid), kid: false });
+  for (const x of S.hl.people) out.push({ key: "p:" + x.id, name: x.name || t("家人"), kid: false, elder: true, birth: x.birth || "", relation: x.relation || "", pid: x.id });
   for (const k of S.hl.kids) out.push({ key: "c:" + k.id, name: k.name || t("孩子"), kid: true, birth: k.birth });
   return out;
 }
@@ -116,11 +121,23 @@ async function saveProfile(key, data){
 
 /* ---- 实时：家人在别的设备上改了 ---- */
 function attachRealtime(ch, onChange){
-  for (const [k, tb] of Object.entries(S.hl.plansOk ? ALL_TABLES : TABLES)) ch.on("postgres_changes", { event: "*", schema: "public", table: tb }, payload => {
+  const wanted = Object.entries(ALL_TABLES).filter(([k]) => (k === "people" ? S.hl.peopleOk : k in TABLES || S.hl.plansOk));
+  for (const [k, tb] of wanted) ch.on("postgres_changes", { event: "*", schema: "public", table: tb }, payload => {
     if (payload.eventType === "DELETE") { const o = payload.old || {}; S.hl[k] = S.hl[k].filter(x => x.id !== o.id); }
     else if (payload.new && payload.new.id) put(S.hl[k], payload.new);
     onChange();
   });
 }
 
-export { loadHealth, people, person, profileOf, dataOf, save, saveMany, remove, saveProfile, attachRealtime };
+/** 删一份家人档案：连同它名下的全部健康记录一起删（调用前已让用户确认） */
+async function removePerson(id){
+  const key = "p:" + id;
+  for (const k of ["activity", "labs", "visits", "measures", "profiles"]) {
+    await run(SB.client.from(ALL_TABLES[k]).delete().eq("subject", key), "删除失败");
+    S.hl[k] = S.hl[k].filter(x => x.subject !== key);
+  }
+  await remove("people", id);
+}
+const recordCount = key => ["visits", "labs", "measures", "activity"].reduce((n, k) => n + S.hl[k].filter(x => x.subject === key).length, 0);
+
+export { loadHealth, people, person, profileOf, dataOf, save, saveMany, remove, saveProfile, attachRealtime, removePerson, recordCount };

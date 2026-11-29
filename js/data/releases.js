@@ -3,6 +3,11 @@
    写给家人看的话：标题一句话，要点 1–4 条、每条一句，不写技术词。k：new 新功能 / better 改进 / fix 修复。
    页面和样式在 js/releases-ui.js（四个姊妹应用共用，别单独改）。 */
 export const RELEASES = [
+  { v: "2026-11-28.3", title: { zh: "健康：可以添加没有账号的家人", en: "Health: add family members who don't have an account" }, items: [
+    { k: "new", zh: "家主可以在健康页添加爷爷、奶奶、外公、外婆等家人，帮他们记就诊、化验和测量。", en: "The family owner can add grandparents and other relatives in Health and keep their visits, labs and measurements for them." },
+    { k: "new", zh: "这些家人的健康记录只有家主看得到，其他家人看不到；他们自己不需要登录。", en: "Their health records are visible only to the owner, and they don't need to sign in." },
+    { k: "better", zh: "使用前要先在 Supabase 执行 030 迁移，没执行时其他功能不受影响。", en: "Run migration 030 in Supabase first; everything else keeps working until then." }
+  ] },
   { v: "2026-11-28.2", title: { zh: "内部整理（界面和用法不变）", en: "Behind-the-scenes tidy-up (no change to how it looks or works)" }, items: [
     { k: "better", zh: "整理了发布时的版本号检查；界面和操作都和上一版一样。", en: "Tidied up the release version checks; nothing changes in how the app looks or works." }
   ] },
