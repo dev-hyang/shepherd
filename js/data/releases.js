@@ -3,6 +3,9 @@
    写给家人看的话：标题一句话，要点 1–4 条、每条一句，不写技术词。k：new 新功能 / better 改进 / fix 修复。
    页面和样式在 js/releases-ui.js（四个姊妹应用共用，别单独改）。 */
 export const RELEASES = [
+  { v: "2026-11-29.1", title: { zh: "备份里带上家人档案", en: "Backups now include family profiles" }, items: [
+    { k: "better", zh: "家主做全家备份、还原时，会带上新添加的家人档案（爷爷奶奶等）和他们的健康记录。", en: "The owner's family backup and restore now include the added family profiles (grandparents etc.) and their health records." }
+  ] },
   { v: "2026-11-28.3", title: { zh: "健康：可以添加没有账号的家人", en: "Health: add family members who don't have an account" }, items: [
     { k: "new", zh: "家主可以在健康页添加爷爷、奶奶、外公、外婆等家人，帮他们记就诊、化验和测量。", en: "The family owner can add grandparents and other relatives in Health and keep their visits, labs and measurements for them." },
     { k: "new", zh: "这些家人的健康记录只有家主看得到，其他家人看不到；他们自己不需要登录。", en: "Their health records are visible only to the owner, and they don't need to sign in." },

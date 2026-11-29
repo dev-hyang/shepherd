@@ -20,7 +20,7 @@ import { render } from "./views.js";
 const CFG = {
   app: "shepherd", title: "牧羊人", key: "shepherd.backup",
   tables: ["wb_profile", "wb_practices", "wb_logs", "wb_prayers", "wb_tasks", "wb_notes",   // 恢复顺序：被引用的在前（打卡引用习惯；化验引用就诊）
-    "hl_profiles", "hl_templates", "hl_visits", "hl_labs", "hl_measures", "hl_activity"],
+    "hl_people", "hl_profiles", "hl_templates", "hl_visits", "hl_labs", "hl_measures", "hl_activity"],   // hl_people（迁移 030，家人档案）在前：只有家主读得到、写得了
   extraTables: [],
   col: "user_id",
   colOf: (tb) => (tb.startsWith("hl_") ? null : "user_id"),   // hl_*：不按人过滤，RLS 给什么拿什么
