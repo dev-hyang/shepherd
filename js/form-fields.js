@@ -22,7 +22,7 @@ function fieldBody(f, draft){
   const hint = f.hint ? `<div class="small muted" style="margin-top:4px">${t(f.hint)}</div>` : "";
   switch (f.type) {
     case "seg": return `<div class="field"><div class="lab" id="${id}">${label}</div>${segWrap(f, id, label, segBtns(f, draft, "seg"))}${hint}</div>`;
-    case "sel": return `<div class="field">${lab}<select id="${id}" data-f="${f.k}"${f.redraw ? " data-redraw" : ""}>${f.opts.map(([val, l]) => `<option value="${esc(val)}" ${String(v ?? "") === String(val) ? "selected" : ""}>${esc(f.raw ? l : t(l))}</option>`).join("")}</select>${hint}</div>`;
+    case "sel": return `<div class="field">${lab}<select id="${id}" data-f="${f.k}"${f.redraw ? " data-redraw" : ""}>${(f.optsFn ? f.optsFn(draft) : f.opts).map(([val, l]) => `<option value="${esc(val)}" ${String(v ?? "") === String(val) ? "selected" : ""}>${esc(f.raw ? l : t(l))}</option>`).join("")}</select>${hint}</div>`;
     case "multi": return `<div class="field"><div class="lab" id="${id}">${label}</div>${segWrap(f, id, label, segBtns(f, draft, "multi"))}${hint}</div>`;
     case "area": return `<div class="field"><label for="${id}">${label}</label><textarea id="${id}" data-f="${f.k}" placeholder="${ph}" ${f.rows ? `style="min-height:${f.rows * 24}px"` : ""}>${esc(v || "")}</textarea>${hint}</div>`;
     case "num": return `<div class="field">${lab}${wrapIn(f, `<input id="${id}" type="number" inputmode="decimal" min="0" step="${f.step || 1}" data-f="${f.k}" value="${v ?? ""}" placeholder="${ph}">`)}${hint}</div>`;

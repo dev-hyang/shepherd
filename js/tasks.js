@@ -228,16 +228,23 @@ const RECUR_FREQ = [["", "不重复"], ["day", "每天"], ["week", "每周"], ["
 const REMIND_OPTS = [[0, "准时"], [10, "提前 10 分钟"], [30, "提前 30 分钟"], [60, "提前 1 小时"], [1440, "提前 1 天"]];
 function taskFields(){
   const cats = tk.cats();
+  const sec = (k, title) => ({ k, type: "html", html: () => `<div class="fh">${t(title)}</div>` });   // 分段小标题（和习惯表单同款）
+  const hasSubs = d => (tk.catOf(d.cat).subs || []).length > 0;
   return [
+    sec("s_basic", "基本信息"),
     { k: "title", label: "做什么", type: "text", ph: "给张姐打电话" },
-    { k: "kind", label: "类型", type: "seg", opts: [["task", "任务"], ["event", "事件（有开始时间，如拜访、聚会）"]] },
-    { k: "cat", label: "大类", type: "seg", raw: true, opts: cats.map(c => [c.id, `${c.icon} ${tk.catName(c)}`]) },
-    { k: "sub", label: "小类", type: "seg", raw: true, when: d => (tk.catOf(d.cat).subs || []).length > 0, optsFn: d => [["", t("不分")], ...(tk.catOf(d.cat).subs || []).map(s => [s.id, tk.subName(tk.catOf(d.cat), s)])] },
+    { k: "kind", label: "类型", type: "sel", opts: [["task", "任务"], ["event", "事件（有开始时间，如拜访、聚会）"]] },
+    { k: "prio", label: "优先级", type: "seg", fill: true, opts: [["0", "无"], ["1", "低"], ["2", "中"], ["3", "高"]] },
+    sec("s_cat", "分类"),
+    { k: "cat", label: "大类", type: "sel", raw: true, redraw: true, w: "m", opts: cats.map(c => [c.id, `${c.icon} ${tk.catName(c)}`]) },
+    { k: "sub", label: "小类", type: "sel", raw: true, w: "m", when: hasSubs, optsFn: d => [["", t("不分")], ...(tk.catOf(d.cat).subs || []).map(s => [s.id, tk.subName(tk.catOf(d.cat), s)])] },
+    sec("s_time", "时间"),
     { k: "period", label: "什么时候做", type: "seg", fill: true, opts: PERIODS },
     { k: "due", label: "日期", type: "date", w: "h" },
     { k: "start_time", label: "开始时间（可空）", type: "time", w: "h", when: d => d.period === "day" },
     { k: "h_due", type: "html", html: () => `<div class="small muted" style="margin-top:-4px">${t("本周 / 本月 / 本季度 / 本年度的，选那个周期里的任意一天")}</div>`, when: d => d.period !== "day" },   // 周期类任务的日期说明：整行，不挤在半列里
     { k: "dur", label: "预估时长（可空）", type: "num", w: "h", suf: "分钟" },
+    sec("s_recur", "重复"),
     { k: "rfreq", label: "重复", type: "seg", fill: true, opts: RECUR_FREQ, when: d => d.period === "day" },
     { k: "rperiod", label: "重复", type: "seg", fill: true, opts: [["", "不重复"], ["1", "每个周期"]], when: d => d.period !== "day", hint: "如“每季度体检”：选“每个周期”，到期完成后自动排到下一个周期。" },
     { k: "revery", label: "间隔（1 = 每个）", type: "num", w: "h", pre: "每隔", suf: "个", when: d => (d.period === "day" && d.rfreq) || (d.period !== "day" && d.rperiod) },
@@ -245,9 +252,10 @@ function taskFields(){
     { k: "rmday", label: "每月几号（空 = 同一天）", type: "num", w: "h", pre: "每月", suf: "号", when: d => d.period === "day" && d.rfreq === "month" && !d.rafter },
     { k: "rafter", label: "完成后再算下一次（洗车、换滤芯这类），不按固定日子", type: "check", when: d => d.period === "day" && d.rfreq },
     { k: "runtil", label: "重复到（可空）", type: "date", w: "h", when: d => (d.period === "day" && d.rfreq) || (d.period !== "day" && d.rperiod) },
-    { k: "prio", label: "优先级", type: "seg", fill: true, opts: [["0", "无"], ["1", "低"], ["2", "中"], ["3", "高"]] },
+    sec("s_remind", "提醒"),
     { k: "remind", label: "提醒（进手机日历，需要有开始时间或日期）", type: "multi", opts: REMIND_OPTS },
     { k: "nag", label: "要催：到点后 15 分钟、60 分钟再响一次", type: "check" },
+    sec("s_more", "小步骤与备注"),
     { k: "share", label: "家人能看到吗", type: "seg", fill: true, when: () => !!S.family, opts: [["private", "只有我"], ["family", "家人可见"]] },
     { k: "subs", label: "小步骤（每行一条，可空）", type: "area", rows: 3 },
     { k: "note", label: "备注", type: "area", rows: 2 }
@@ -268,7 +276,7 @@ function fromDraft(d, old){
   if (period !== "day" && d.rperiod) recur = { freq: "month", every: Math.max(1, +d.revery || 1), ...(d.runtil ? { until: d.runtil } : {}) };
   if (recur && !due) due = S.day;   // 重复必须有起点
   const old2 = (old && old.subtasks) || [], subs = String(d.subs || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean).map(s => ({ t: s, done: !!(old2.find(o => o.t === s) || {}).done }));
-  return { id: d.id, title: d.title, kind: d.kind, cat: d.cat, sub: d.sub, period, due, start_time: period === "day" ? d.start_time : "", dur: d.dur, recur, prio: +d.prio, remind: (d.remind || []).map(Number), nag: d.nag, share: d.share, subtasks: subs, note: d.note };
+  return { id: d.id, title: d.title, kind: d.kind, cat: d.cat, sub: (tk.catOf(d.cat).subs || []).some(s => s.id === d.sub) ? d.sub : "", period, due, start_time: period === "day" ? d.start_time : "", dur: d.dur, recur, prio: +d.prio, remind: (d.remind || []).map(Number), nag: d.nag, share: d.share, subtasks: subs, note: d.note };
 }
 /** 新增 / 编辑任务的表单。小类的选项跟着大类变（字段的 optsFn 在画的时候取当前草稿） */
 function openTaskForm(x, def){

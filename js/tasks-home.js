@@ -42,7 +42,11 @@ function catsHTML(){
 function nextHTML(rows){
   const list = [...tk.overdue(), ...tk.onDay(S.day).filter(x => !x.virtual)].slice(0, 4);
   const more = list.length ? list : tk.open().filter(x => x.due && x.due > S.day).sort((a, b) => (a.due < b.due ? -1 : 1)).slice(0, 4);
-  return `${secHead(list.length ? t("今天要做") : t("接下来"), chipBtn(t("今日") + " ›", 'data-tks="today"'))}<div class="panel" style="padding:4px 10px">${more.length ? rows(more, { showDue: true }) : `<div class="empty">${t("今天没有排任务。")}</div>`}</div>`;
+  // 「本周 / 本月要做」这类不指定哪天的任务，也属于今天，和「今日」页一样列出来
+  const wk = tk.periodTasks("week", S.day), mo = tk.periodTasks("month", S.day);
+  const per = (wk.length ? `<h3 class="tk-h">${t("本周要做")}</h3>${rows(wk)}` : "") + (mo.length ? `<h3 class="tk-h">${t("本月要做")}</h3>${rows(mo)}` : "");
+  const body = list.length || per ? (list.length ? rows(list, { showDue: true }) : "") + per : more.length ? rows(more, { showDue: true }) : `<div class="empty">${t("今天没有排任务。")}</div>`;
+  return `${secHead(list.length || per ? t("今天要做") : t("接下来"), chipBtn(t("今日") + " ›", 'data-tks="today"'))}<div class="panel" style="padding:4px 10px">${body}</div>`;
 }
 function homeView(rows){
   const by = doneByDay();
