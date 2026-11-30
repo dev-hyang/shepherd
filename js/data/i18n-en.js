@@ -1088,6 +1088,8 @@ const EN = {
   "填了结果的项目才会保存。": "Only tests with a result are saved.",
   "请至少填一项结果": "Enter at least one result",
   "空腹": "fasting",
+  "（原单子 {o}，已换算）": "(printed {o}, converted)",
+  "{n} 项已按所选单位换算": "{n} converted to your unit setting",
   "下限": "low",
   "上限": "high",
   "先粘贴文字": "Paste the text first",

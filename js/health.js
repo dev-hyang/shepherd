@@ -5,6 +5,7 @@ import { S } from "./core/state.js";
 import { esc, loadJSON, saveJSON, toast } from "./core/util.js";
 import { LABS, LAB_GROUPS, MEASURE_KINDS, PLACES, VISIT_KINDS } from "./data/health-ref.js";
 import { labCodeOf, labGroupOf, rangeBar, rangeText, vitalMetricsOf } from "./health-lib.js";
+import { labDefaults, labUnit } from "./lab-units.js";
 import { EXTRACT_SYSTEM, ageYears, bmiOf, daysBetween, dueItems, fromShow, labFlag, labName, latest, metricFlag, metricsOf, parseExtract, series, toShow, unitOf } from "./health-lib.js";
 import * as hl from "./hl.js";
 import { dietHTML, planAct, planHTML, todayPlanHTML, workoutHTML } from "./health-plan-ui.js";
@@ -277,7 +278,7 @@ const AI_PH = { visit: "把就诊小结（After Visit Summary）的文字粘贴�
 const aiBlock = (mode, d) => `<div class="hl-ai2">${attachHTML(ATT(mode), { t, esc, collapsible: true, forceOpen: !!(d && d._aiBusy), summary: t(AI_SUM[mode]), textLabel: t("或者粘贴文字"), ph: t(AI_PH[mode]),
   hint: d && d.ai_used ? t("已经用 AI 读过，保存前请核对。") : mode === "labs" ? t("门户每个套餐截一张图也行；AI 会把每一项填进下面的表，范围按单子上的。照片不保存。") : t("AI 读出来预填下面的表，你核对后再保存；照片不保存。"),
   after: `<div class="ui-acts btns" style="margin-top:0"><button type="button" class="ui-btn" data-size="sm" data-tone="primary" data-hl="ai-go" data-v="${mode}" ${d && d._aiBusy ? "disabled" : ""}>${d && d._aiBusy ? t("正在读取…") : `✦ ${t("让 AI 读出来")}`}</button></div>` })}</div>`;
-const labsPreview = d => (d._labs && d._labs.length ? `<div class="panel hl-labs-pre"><b>${t("一起保存 {n} 项化验", { n: d._labs.length })}</b><ul>${d._labs.map(x => `<li>${esc(labName(x, lang()))}：<b class="num">${esc(x.value)}</b> ${esc(x.unit || "")}${labFlag(x) ? ` <span class="ui-badge" data-tone="${labFlag(x) === "high" ? "danger" : "caution"}">${t(labFlag(x) === "high" ? "偏高" : "偏低")}</span>` : ""}</li>`).join("")}</ul>
+const labsPreview = d => (d._labs && d._labs.length ? `<div class="panel hl-labs-pre"><b>${t("一起保存 {n} 项化验", { n: d._labs.length })}</b><ul>${d._labs.map(x => `<li>${esc(labName(x, lang()))}：<b class="num">${esc(x.value)}</b> ${esc(x.unit || "")}${x.orig ? ` <small class="muted">${t("（原单子 {o}，已换算）", { o: esc(x.orig) })}</small>` : ""}${labFlag(x) ? ` <span class="ui-badge" data-tone="${labFlag(x) === "high" ? "danger" : "caution"}">${t(labFlag(x) === "high" ? "偏高" : "偏低")}</span>` : ""}</li>`).join("")}</ul>
   <button type="button" class="chip" data-hl="ai-labs-clear">${t("不要这些化验")}</button></div>` : "");
 
 function openVisit(v){
@@ -324,7 +325,7 @@ const codeSelect = d => `<div class="field" style="margin:0"><label for="f_code"
   <option value="" ${!d.code ? "selected" : ""}>${t("其他（自己填名字）")}</option></select></div>`;
 function openLab(x){
   attachReset(ATT("lab"));   // 新开的表单：上一次的照片和文字不带过来
-  const init = x ? { ...x } : { subject: UI().who, day: today(), code: "ldl", unit: LABS.ldl.unit, ref_low: LABS.ldl.low, ref_high: LABS.ldl.high };
+  const init = x ? { ...x } : { subject: UI().who, day: today(), code: "ldl", unit: labDefaults("ldl", sys()).unit, ref_low: labDefaults("ldl", sys()).low, ref_high: labDefaults("ldl", sys()).high };
   openForm(x ? "编辑化验" : "记一份化验", [
     ...(x ? [] : [{ k: "h_ai", type: "html", html: d => aiBlock("lab", d) }]),
     whoField("谁", "h"),
@@ -359,7 +360,7 @@ function batchTable(d){
       <td class="hl-bt-rng">${cell(key, "ref_low", x.ref_low, "r")}<span aria-hidden="true">–</span>${cell(key, "ref_high", x.ref_high, "r")}</td>
       <td class="hl-bt-f">${f ? `<span class="ui-badge" data-tone="${f === "high" ? "danger" : "caution"}">${t(f === "high" ? "偏高" : "偏低")}</span>` : ""}</td></tr>`;
   };
-  const rows = items.map(([c, x]) => row(c, esc(lang() === "en" ? x.en : x.name), (d.vals || {})[c] || {}, x)).join("")
+  const rows = items.map(([c, x]) => row(c, esc(lang() === "en" ? x.en : x.name), (d.vals || {})[c] || {}, labDefaults(c, sys()))).join("")
     + (g === "other" ? (d.extra || []).map((v, i) => row("x" + i, cell("x" + i, "name", v.name, "n"), v, { unit: "", low: null, high: null })).join("") : "");
   return `<div class="scroll-x"><table class="hl-bt"><thead><tr><th scope="col">${t("项目")}</th><th scope="col">${t("结果")}</th><th scope="col">${t("单位")}</th><th scope="col">${t("参考范围")}</th><th scope="col"><span class="sr-only">${t("提示")}</span></th></tr></thead><tbody>${rows}</tbody></table></div>
     ${g === "other" ? `<button type="button" class="chip" data-hl="bt-extra">＋ ${t("加一项（单子上别的项目）")}</button>` : ""}`;
@@ -382,7 +383,7 @@ function openLabBatch(init = {}){
   ], draft, async d => {
     if (!d.day) { toast(t("请填日期")); return; }
     const out = [], num2 = v => (v === "" || v == null ? null : +v);
-    for (const [c, v] of Object.entries(d.vals || {})) if (filledVal(v) && LABS[c]) out.push({ code: c, value: +v.value, unit: v.unit ?? LABS[c].unit, ref_low: v.ref_low !== undefined ? v.ref_low : LABS[c].low, ref_high: v.ref_high !== undefined ? v.ref_high : LABS[c].high });
+    for (const [c, v] of Object.entries(d.vals || {})) if (filledVal(v) && LABS[c]) { const df = labDefaults(c, sys()); out.push({ code: c, value: +v.value, unit: v.unit ?? df.unit, ref_low: v.ref_low !== undefined ? v.ref_low : df.low, ref_high: v.ref_high !== undefined ? v.ref_high : df.high }); }
     for (const v of d.extra || []) if (filledVal(v) && v.name) out.push({ code: "", name: v.name, value: +v.value, unit: v.unit || "", ref_low: v.ref_low ?? null, ref_high: v.ref_high ?? null });
     if (!out.length) { toast(t("请至少填一项结果")); return; }
     await hl.saveMany("labs", out.map(x => labRow({ ...x, ref_low: num2(x.ref_low), ref_high: num2(x.ref_high), day: d.day, notes: d.fasting ? t("空腹") : "" }, d.subject, d.visit_id || null, !!d.ai_used)));
@@ -393,7 +394,7 @@ function openLabBatch(init = {}){
 function fillBatch(d, labs, extra = {}){
   d.vals ||= {}; d.extra ||= [];
   for (const x of labs) {
-    if (x.code) d.vals[x.code] = { value: x.value, unit: x.unit || LABS[x.code].unit, ref_low: x.ref_low, ref_high: x.ref_high };
+    if (x.code) d.vals[x.code] = { value: x.value, unit: x.unit || labUnit(x.code, sys()), ref_low: x.ref_low, ref_high: x.ref_high };
     else d.extra.push({ name: x.name, value: x.value, unit: x.unit, ref_low: x.ref_low, ref_high: x.ref_high });
   }
   if (extra.day) d.day = extra.day;
@@ -464,7 +465,7 @@ async function aiGo(mode){
   f.draft._aiBusy = true; drawForm();
   try {
     const ask = mode === "visit" ? "Read this after-visit summary (and any lab results on it)." : "Read every lab result on these pages.";
-    const r = parseExtract(await askText(EXTRACT_SYSTEM, ask + (text ? String.fromCharCode(10) + "Text:" + String.fromCharCode(10) + text.slice(0, 20000) : ""), { json: true, images, maxTokens: 4000 }));
+    const r = parseExtract(await askText(EXTRACT_SYSTEM, ask + (text ? String.fromCharCode(10) + "Text:" + String.fromCharCode(10) + text.slice(0, 20000) : ""), { json: true, images, maxTokens: 4000 }), sys());
     if (!r) throw new Error(t("没读出内容，换一张清楚点的照片试试"));
     const d = getForm().draft;
     if (r.day) d.day = r.day;
@@ -476,7 +477,8 @@ async function aiGo(mode){
       d._labs = r.labs; d.ai_used = true;
     } else if (mode === "labs") { readForm(); fillBatch(getForm().draft, r.labs, r); }
     else { d._labs = r.labs; d.ai_used = true; }
-    toast(r.labs.length ? t("读出 {n} 项化验，请核对", { n: r.labs.length }) : t("已读出，请核对"));
+    const nc = r.labs.filter(x => x.orig).length;
+    toast((r.labs.length ? t("读出 {n} 项化验，请核对", { n: r.labs.length }) : t("已读出，请核对")) + (nc ? " · " + t("{n} 项已按所选单位换算", { n: nc }) : ""));
   } catch (e) { toast(t("读取失败：{msg}", { msg: String(e.message || e).slice(0, 100) })); }
   finally { const g = getForm(); if (g) { g.draft._aiBusy = false; drawForm(); } }
 }
@@ -525,7 +527,7 @@ document.addEventListener("click", ev => { const m = ev.target.closest && ev.tar
 document.addEventListener("change", ev => {
   if (!ev.target || ev.target.id !== "f_code") return;
   readForm(); const f = getForm(); if (!f) return;
-  const x = LABS[f.draft.code]; if (x) Object.assign(f.draft, { unit: x.unit, ref_low: x.low, ref_high: x.high, name: "" });
+  const x = labDefaults(f.draft.code, sys()); if (x) Object.assign(f.draft, { unit: x.unit, ref_low: x.low, ref_high: x.high, name: "" });
   drawForm();
 });
 

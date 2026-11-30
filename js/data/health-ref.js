@@ -92,6 +92,20 @@ const LABS = {
   psa:        { name: "前列腺特异抗原 PSA", en: "PSA", unit: "ng/mL", low: null, high: 4, group: "other", alias: ["prostate specific antigen", "psa, total"] },
   crp:        { name: "C 反应蛋白", en: "CRP", unit: "mg/L", low: null, high: 3, group: "other", alias: ["c-reactive protein", "hs-crp", "hscrp"] }
 };
+/* 中国化验单上常见的写法（读图对项目用）：并进各项的 alias */
+const ZH_ALIAS = {
+  total_chol: ["胆固醇", "血清总胆固醇"], trig: ["甘油三酯", "三酰甘油"], hdl: ["高密度脂蛋白胆固醇", "高密度脂蛋白"], ldl: ["低密度脂蛋白胆固醇", "低密度脂蛋白"],
+  vldl: ["极低密度脂蛋白胆固醇", "极低密度脂蛋白"], non_hdl: ["非高密度脂蛋白胆固醇"],
+  glucose: ["葡萄糖", "空腹血糖", "空腹葡萄糖", "血糖"], bun: ["尿素氮", "尿素"], creatinine: ["血肌酐", "肌酐"], egfr: ["估算肾小球滤过率", "肾小球滤过率"],
+  sodium: ["血钠"], potassium: ["血钾"], chloride: ["血氯"], co2: ["二氧化碳结合力", "碳酸氢根"], calcium: ["血钙"],
+  protein: ["总蛋白"], albumin: ["白蛋白"], bilirubin: ["总胆红素"], alp: ["碱性磷酸酶"], ast: ["天门冬氨酸氨基转移酶", "谷草转氨酶"], alt: ["丙氨酸氨基转移酶", "谷丙转氨酶"],
+  wbc: ["白细胞计数", "白细胞"], rbc: ["红细胞计数", "红细胞"], hgb: ["血红蛋白浓度", "血红蛋白"], hct: ["红细胞比容", "红细胞压积"],
+  mcv: ["平均红细胞体积"], mch: ["平均红细胞血红蛋白量", "平均红细胞血红蛋白含量"], mchc: ["平均红细胞血红蛋白浓度"], plt: ["血小板计数", "血小板"],
+  rdw: ["红细胞分布宽度"], mpv: ["平均血小板体积"], a1c: ["糖化血红蛋白"], tsh: ["促甲状腺激素"], ft4: ["游离甲状腺素", "游离t4"],
+  vit_d: ["25 羟基维生素d", "25 羟维生素d", "维生素d"], b12: ["维生素b12"], ferritin: ["铁蛋白"], iron: ["血清铁"], uric: ["血尿酸", "尿酸"],
+  psa: ["总前列腺特异抗原", "前列腺特异抗原"], crp: ["超敏c反应蛋白", "c反应蛋白"]
+};
+for (const [c, a] of Object.entries(ZH_ALIAS)) if (LABS[c]) LABS[c].alias = [...(LABS[c].alias || []), ...a];
 /* 这几项正常时也建议每年查一次（成人）：用于「该复查」 */
 const YEARLY_LABS = ["ldl", "a1c", "glucose", "total_chol"];
 

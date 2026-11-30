@@ -2,6 +2,7 @@
    单位换算、BMI、化验偏高偏低、走势序列（在家测量 + 就诊体征 + 小月亮的成长记录合在一起）、待办（复诊 / 年度体检 / 复查化验 / 体征提示）、
    AI 读图结果的整理。数据库统一公制：kg、cm、°C、mg/dL、mmHg。 */
 import { LABS, VITAL_RULES, YEARLY_LABS } from "./data/health-ref.js";
+import { convertLab, labCodeOf, labDefaults } from "./lab-units.js";
 
 const r1 = v => Math.round(v * 10) / 10;
 const num = v => (v === "" || v == null || !Number.isFinite(+v) ? null : +v);
@@ -142,7 +143,7 @@ function dueItems({ data, today, kid = false }){
    期望模型返回：{ day, kind, provider, reason, vitals: { weight_kg, height_cm, sys, dia, hr, temp_c, spo2 }, diagnosis, advice, follow_up,
    labs: [{ name, code?, value, unit, ref_low?, ref_high?, day? }] }。单位可能是美制：weight_lb / height_in / temp_f 也认。认不出的字段丢掉 */
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-function parseExtract(text){
+function parseExtract(text, sys = "us"){
   let o; try { o = typeof text === "string" ? JSON.parse(String(text).replace(/^```(json)?|```$/g, "").trim()) : text; } catch (e) { return null; }
   if (!o || typeof o !== "object") return null;
   const v = o.vitals || {};
@@ -159,11 +160,13 @@ function parseExtract(text){
   const seen = new Set();
   const labs = (Array.isArray(o.labs) ? o.labs : []).map(x => {
     const value = num(x && x.value); if (value == null) return null;
-    const code = guessCode(x.name, x.code), ref = code ? LABS[code] : null;
+    const code = guessCode(x.name, x.code), ref = code ? LABS[code] : null, def = code ? labDefaults(code, sys) : null;
     const lo = num(x.ref_low), hi = num(x.ref_high), given = lo != null || hi != null;
     const k = (code || String(x.name || "").toLowerCase()) + "|" + value; if (seen.has(k)) return null; seen.add(k);   // 几张照片重叠的那一项只留一次
-    return { code, name: String(x.name || (ref ? ref.en : "")).slice(0, 80), value, unit: String(x.unit || (ref ? ref.unit : "")).slice(0, 20),
-      ref_low: given ? lo : ref ? ref.low : null, ref_high: given ? hi : ref ? ref.high : null, day: DATE.test(x.day || "") ? x.day : null };
+    const c = code ? convertLab(code, value, String(x.unit || ""), lo, hi, sys) : { value, unit: String(x.unit || "").slice(0, 20), lo, hi, converted: false };   // 中文单子的 SI 单位按所选单位换算（lab-units.js）
+    const orig = c.converted ? `${value} ${String(x.unit || "").slice(0, 20)}`.trim() : "";
+    return { code, name: String(x.name || (ref ? ref.en : "")).slice(0, 80), value: c.value, unit: String(c.unit || (def ? def.unit : "")).slice(0, 20),
+      ref_low: given ? c.lo : def ? def.low : null, ref_high: given ? c.hi : def ? def.high : null, day: DATE.test(x.day || "") ? x.day : null, orig };
   }).filter(Boolean).slice(0, 80);
   return {
     day: DATE.test(o.day || "") ? o.day : null, kind: kinds.includes(o.kind) ? o.kind : null,
@@ -177,23 +180,13 @@ const EXTRACT_SYSTEM = `You read photos (possibly several pages or screenshots o
 "vitals":{"weight_kg":n,"weight_lb":n,"height_cm":n,"height_in":n,"sys":n,"dia":n,"hr":n,"temp_c":n,"temp_f":n,"spo2":n},
 "diagnosis":"text","advice":"the doctor's instructions / plan, verbatim where possible","follow_up":"YYYY-MM-DD|null",
 "fasting":true|false|null,
-"labs":[{"name":"test name as printed","value":n,"unit":"unit","ref_low":n|null,"ref_high":n|null,"day":"YYYY-MM-DD|null"}]}
+"labs":[{"name":"test name as printed (Chinese names are fine)","code":"one of the codes below or omitted","value":n,"unit":"unit exactly as printed","ref_low":n|null,"ref_high":n|null,"day":"YYYY-MM-DD|null"}]}
 Include every numeric result on every page (lipid panel, comprehensive metabolic panel, CBC, A1c, thyroid, vitamins...), each once. "day" is the collection date ("Collected on ...").
 Reference ranges: "74 - 109" -> ref_low 74, ref_high 109; "150 or below" / "below 5.0" / "<130" -> ref_high only; "40 or above" / ">=60" -> ref_low only; no range printed -> both null.
+Keep each "unit" exactly as printed on the report (mmol/L, µmol/L, g/L, mg/dL, ...): do NOT convert values yourself, the app converts. If a test matches one of these codes put it in "code": ${Object.keys(LABS).join(", ")}.
 Skip non-numeric results except "Patient Fasting?" which goes to "fasting". Omit fields you cannot read. Never invent values. Do not include any patient names, dates of birth, addresses, phone numbers or ID numbers.`;
 
-/* ---- 化验项目：名字对代码、套餐、范围 ---- */
-const norm = x => String(x || "").toLowerCase().replace(/[^a-z0-9一-鿿]+/g, " ").trim();
-/** 化验单上的名字 → 内置代码（先整名对：英文名、中文名、alias、代码；再按最长的 alias 包含）；对不上返回 "" */
-function labCodeOf(name, code){
-  if (code && LABS[code]) return code;
-  const n = norm(name); if (!n) return "";
-  const names = c => [c, LABS[c].en, LABS[c].name, ...(LABS[c].alias || [])].map(norm);
-  for (const c of Object.keys(LABS)) if (names(c).includes(n)) return c;
-  let best = "", len = 0;
-  for (const c of Object.keys(LABS)) for (const a of names(c)) if (a.length > 2 && a.length > len && (` ${n} `).includes(` ${a} `)) { best = c; len = a.length; }
-  return best;
-}
+/* ---- 化验项目：名字对代码（lab-units.js）、套餐、范围 ---- */
 const labGroupOf = x => (x && x.code && LABS[x.code] ? LABS[x.code].group : "other");
 const rangeText = x => (x.ref_low != null && x.ref_high != null ? `${+x.ref_low}–${+x.ref_high}` : x.ref_high != null ? `≤ ${+x.ref_high}` : x.ref_low != null ? `≥ ${+x.ref_low}` : "");
 /** 范围条上的位置：{ lo, hi, at }（0–100，正常段在 25–75；只有一边的，另一边按数值留出余量） */

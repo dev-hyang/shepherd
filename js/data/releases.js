@@ -3,6 +3,10 @@
    写给家人看的话：标题一句话，要点 1–4 条、每条一句，不写技术词。k：new 新功能 / better 改进 / fix 修复。
    页面和样式在 js/releases-ui.js（四个姊妹应用共用，别单独改）。 */
 export const RELEASES = [
+  { v: "2026-11-29.3", title: { zh: "中文化验单自动换算单位", en: "Chinese lab reports are converted to your units" }, items: [
+    { k: "fix", zh: "扫描录入中文体检 / 化验单时，会按你选的单位（美制 / 公制）自动换算数值和参考范围，不再把 mmol/L 的数字当成 mg/dL 记下来。", en: "Scanning a Chinese lab report now converts values and reference ranges to your unit setting, instead of storing mmol/L numbers as mg/dL." },
+    { k: "better", zh: "能认出更多中文化验项目名（甘油三酯、肌酐、谷丙转氨酶等）；换算过的项目会在核对页标出单子上的原数值。", en: "Recognizes more Chinese test names, and shows the originally printed value on the review page for converted rows." }
+  ] },
   { v: "2026-11-29.2", title: { zh: "内部整理（界面和用法不变）", en: "Behind-the-scenes tidy-up (no change to how it looks or works)" }, items: [
     { k: "better", zh: "同步了下拉框的内部小改动；界面和操作都和上一版一样。", en: "Synced a small internal change to dropdowns; nothing changes in how the app looks or works." }
   ] },
