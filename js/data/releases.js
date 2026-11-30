@@ -3,6 +3,9 @@
    写给家人看的话：标题一句话，要点 1–4 条、每条一句，不写技术词。k：new 新功能 / better 改进 / fix 修复。
    页面和样式在 js/releases-ui.js（四个姊妹应用共用，别单独改）。 */
 export const RELEASES = [
+  { v: "2026-11-30.2", title: { zh: "修复任务表单里下拉的文字被切掉", en: "Fixed dropdown text being clipped in the task form" }, items: [
+    { k: "fix", zh: "新建 / 编辑任务时，大类、小类下拉里的文字现在上下居中，不再被框的下边遮住一部分。", en: "Category and Subcategory text in the task form is now vertically centered and no longer cut off." }
+  ] },
   { v: "2026-11-30.1", title: { zh: "新建任务表单分段；本周要做的任务出现在任务首页", en: "Task form split into sections; this-week tasks show on the Tasks home" }, items: [
     { k: "better", zh: "新建 / 编辑任务的表单按「基本信息、分类、时间、重复、提醒、小步骤与备注」分段，大类、小类、类型改成统一的下拉。", en: "The task form is now split into sections, with Category, Subcategory and Type as dropdowns." },
     { k: "fix", zh: "选了「本周内 / 本月内」的任务，现在也会出现在任务首页的「今天要做」里。", en: "Tasks set to \"this week\" or \"this month\" now also appear under \"Today\" on the Tasks home." }
