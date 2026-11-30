@@ -3,6 +3,10 @@
    写给家人看的话：标题一句话，要点 1–4 条、每条一句，不写技术词。k：new 新功能 / better 改进 / fix 修复。
    页面和样式在 js/releases-ui.js（四个姊妹应用共用，别单独改）。 */
 export const RELEASES = [
+  { v: "2026-11-29.4", title: { zh: "头像跟着性别；化验默认范围按性别和年龄", en: "Avatars follow gender; lab ranges by sex and age" }, items: [
+    { k: "fix", zh: "健康页选人的头像按性别显示：女孩 / 男孩、爷爷外公 / 奶奶外婆、男 / 女（档案里填了性别）。", en: "Person avatars on the Health page now follow gender (girl / boy, grandpa / grandma, man / woman)." },
+    { k: "better", zh: "化验单上没印参考范围时，成人按性别给默认范围（比如 HDL 女性 ≥ 50、男性 ≥ 40，血红蛋白、肌酐、尿酸等也分男女）；未满 18 岁不再套成人范围，只看单子上印的。", en: "When a report prints no reference range, adults get sex-specific defaults (e.g. HDL ≥ 50 for women, ≥ 40 for men); under 18 no adult default is applied." }
+  ] },
   { v: "2026-11-29.3", title: { zh: "中文化验单自动换算单位", en: "Chinese lab reports are converted to your units" }, items: [
     { k: "fix", zh: "扫描录入中文体检 / 化验单时，会按你选的单位（美制 / 公制）自动换算数值和参考范围，不再把 mmol/L 的数字当成 mg/dL 记下来。", en: "Scanning a Chinese lab report now converts values and reference ranges to your unit setting, instead of storing mmol/L numbers as mg/dL." },
     { k: "better", zh: "能认出更多中文化验项目名（甘油三酯、肌酐、谷丙转氨酶等）；换算过的项目会在核对页标出单子上的原数值。", en: "Recognizes more Chinese test names, and shows the originally printed value on the review page for converted rows." }

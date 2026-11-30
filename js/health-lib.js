@@ -143,7 +143,7 @@ function dueItems({ data, today, kid = false }){
    期望模型返回：{ day, kind, provider, reason, vitals: { weight_kg, height_cm, sys, dia, hr, temp_c, spo2 }, diagnosis, advice, follow_up,
    labs: [{ name, code?, value, unit, ref_low?, ref_high?, day? }] }。单位可能是美制：weight_lb / height_in / temp_f 也认。认不出的字段丢掉 */
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-function parseExtract(text, sys = "us"){
+function parseExtract(text, sys = "us", who = {}){
   let o; try { o = typeof text === "string" ? JSON.parse(String(text).replace(/^```(json)?|```$/g, "").trim()) : text; } catch (e) { return null; }
   if (!o || typeof o !== "object") return null;
   const v = o.vitals || {};
@@ -160,7 +160,7 @@ function parseExtract(text, sys = "us"){
   const seen = new Set();
   const labs = (Array.isArray(o.labs) ? o.labs : []).map(x => {
     const value = num(x && x.value); if (value == null) return null;
-    const code = guessCode(x.name, x.code), ref = code ? LABS[code] : null, def = code ? labDefaults(code, sys) : null;
+    const code = guessCode(x.name, x.code), ref = code ? LABS[code] : null, def = code ? labDefaults(code, sys, who) : null;
     const lo = num(x.ref_low), hi = num(x.ref_high), given = lo != null || hi != null;
     const k = (code || String(x.name || "").toLowerCase()) + "|" + value; if (seen.has(k)) return null; seen.add(k);   // 几张照片重叠的那一项只留一次
     const c = code ? convertLab(code, value, String(x.unit || ""), lo, hi, sys) : { value, unit: String(x.unit || "").slice(0, 20), lo, hi, converted: false };   // 中文单子的 SI 单位按所选单位换算（lab-units.js）

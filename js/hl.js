@@ -1,6 +1,7 @@
 import { SB, memberName } from "./core/auth.js";
 import { t } from "./core/i18n.js";
 import { S } from "./core/state.js";
+import { ageYears } from "./health-lib.js";
 import { readPaged, toast } from "./core/util.js";
 
 /* ============ 家人健康 · 数据层（在线优先） ============
@@ -77,6 +78,18 @@ function people(){
   return out;
 }
 const person = key => people().find(p => p.key === key) || null;
+/** 这个人的性别 / 年龄（给化验默认范围用）；档案里没填就是 undefined */
+function labCtxOf(key){
+  const w = person(key) || {}, p = (profileOf(key) || {}).data || {};
+  return { sex: p.sex, age: ageYears(w.kid || w.elder ? w.birth : p.birth, S.day) };
+}
+/** 头像（emoji）：孩子按性别 👧 / 👦；家人档案按关系（爷爷外公 👴、奶奶外婆 👵），其他按档案里填的性别；没填就用中性的 */
+function avatarOf(p){
+  const sex = ((profileOf(p.key) || {}).data || {}).sex;
+  if (p.kid) return sex === "f" ? "👧" : sex === "m" ? "👦" : "🧒";
+  if (p.elder) return /^grandmother/.test(p.relation) ? "👵" : /^grandfather/.test(p.relation) ? "👴" : sex === "f" ? "👵" : sex === "m" ? "👴" : "🧓";
+  return sex === "f" ? "👩" : sex === "m" ? "👨" : "🧑";
+}
 const profileOf = key => S.hl.profiles.find(p => p.subject === key) || null;
 /** 这个人的全部记录（给 health-lib 用） */
 function dataOf(key){
@@ -140,4 +153,4 @@ async function removePerson(id){
 }
 const recordCount = key => ["visits", "labs", "measures", "activity"].reduce((n, k) => n + S.hl[k].filter(x => x.subject === key).length, 0);
 
-export { loadHealth, people, person, profileOf, dataOf, save, saveMany, remove, saveProfile, attachRealtime, removePerson, recordCount };
+export { loadHealth, people, person, avatarOf, labCtxOf, profileOf, dataOf, save, saveMany, remove, saveProfile, attachRealtime, removePerson, recordCount };

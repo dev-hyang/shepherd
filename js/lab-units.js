@@ -38,10 +38,19 @@ function kindOf(code, unit){
 const fromUs = (code, v, sys) => (v == null ? null : sys === "metric" && M[code] ? v / M[code][1] : v);
 /** 这一项在所选单位下显示用的单位 */
 const labUnit = (code, sys) => (sys === "metric" && M[code] ? M[code][0] : LABS[code] ? LABS[code].unit : "");
-/** 内置默认单位和参考范围（按所选单位） */
-function labDefaults(code, sys){
+/* 成人按性别不同的常见参考范围（美制单位，[low, high]，null = 没有这一侧）；没列出的项目男女一样（用 LABS 里的）。
+   来源：常见化验室（Roche / Mayo 等）成人范围的共同取值；各家略有差异，单子上印了范围就以单子为准。 */
+const BY_SEX = {
+  hdl: { m: [40, null], f: [50, null] }, hgb: { m: [13.5, 17.5], f: [12, 15.5] }, hct: { m: [41, 53], f: [36, 46] }, rbc: { m: [4.5, 5.9], f: [4.1, 5.1] },
+  creatinine: { m: [0.7, 1.3], f: [0.6, 1.1] }, uric: { m: [3.4, 7], f: [2.4, 6] }, ferritin: { m: [24, 336], f: [11, 307] }, iron: { m: [65, 175], f: [50, 170] },
+  alt: { m: [0, 41], f: [0, 33] }, ast: { m: [0, 40], f: [0, 32] }, alp: { m: [40, 129], f: [35, 104] }
+};
+/** 内置默认单位和参考范围（按所选单位）。who = { sex: "f" | "m" | …, age }：成人按性别取范围；未满 18 岁没有通用默认范围（孩子各年龄差别大），只用单子上印的 */
+function labDefaults(code, sys, who = {}){
   const x = LABS[code]; if (!x) return null;
-  return { unit: labUnit(code, sys), low: x.low == null ? null : sig(fromUs(code, x.low, sys)), high: x.high == null ? null : sig(fromUs(code, x.high, sys)) };
+  const kid = who.age != null && who.age < 18, bs = BY_SEX[code] && BY_SEX[code][who.sex];
+  const lo = kid ? null : bs ? bs[0] : x.low, hi = kid ? null : bs ? bs[1] : x.high;
+  return { unit: labUnit(code, sys), low: lo == null ? null : sig(fromUs(code, lo, sys)), high: hi == null ? null : sig(fromUs(code, hi, sys)) };
 }
 /** 单位没写时，按数值离哪种单位的常见范围更近来猜（只对倍数 ≥ 8 的项目）；猜不出返回 null */
 function guessKind(code, value){

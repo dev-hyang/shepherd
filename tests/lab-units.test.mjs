@@ -39,3 +39,18 @@ test("parseExtract converts a Chinese report to the selected system and keeps pr
   assert.deepEqual([me[0].value, me[0].unit, me[0].orig], [5.2, "mmol/L", ""]);
   assert.deepEqual([me[1].unit, me[1].ref_high], ["mmol/L", 1.69]);
 });
+
+test("defaults follow sex; kids get no adult default", () => {
+  assert.equal(labDefaults("hdl", "us", { sex: "f", age: 50 }).low, 50);
+  assert.equal(labDefaults("hdl", "us", { sex: "m", age: 50 }).low, 40);
+  assert.deepEqual([labDefaults("hgb", "us", { sex: "f" }).low, labDefaults("hgb", "us", { sex: "m" }).low], [12, 13.5]);
+  assert.deepEqual([labDefaults("hgb", "metric", { sex: "f" }).low, labDefaults("hgb", "metric", { sex: "f" }).unit], [120, "g/L"]);
+  assert.equal(labDefaults("ldl", "us", { sex: "f" }).high, 100);              // 男女一样的项目不变
+  assert.equal(labDefaults("hdl", "us", { sex: "m", age: 9 }).low, null);      // 孩子：不套成人范围
+  assert.equal(labDefaults("hdl", "us").low, 40);                              // 没填性别：沿用原来的默认
+});
+test("parseExtract uses the person's sex for ranges the report didn't print", () => {
+  const j = JSON.stringify({ labs: [{ name: "HDL", value: 45, unit: "mg/dL" }] });
+  assert.equal(parseExtract(j, "us", { sex: "f", age: 60 }).labs[0].ref_low, 50);
+  assert.equal(parseExtract(j, "us", { sex: "m", age: 60 }).labs[0].ref_low, 40);
+});
