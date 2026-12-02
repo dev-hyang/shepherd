@@ -8,3 +8,6 @@ supabase/.temp/
 # esbuild 依赖（项目本地）；dist/ 要提交
 node_modules/
 .dist-check/
+
+# Chinese CLAUDE.md is the maintainer-local source (not shared); CLAUDE.en.md is committed
+CLAUDE.md
