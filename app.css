@@ -1097,3 +1097,17 @@ svg.bars .bar-v{font-size:11px;fill:var(--ink)}svg.bars .bar-l{font-size:11px;fi
 .hnav-ico{font-size:18px;line-height:1}
 .hnav-lbl{font-size:13.5px;font-weight:600;line-height:1.2;white-space:nowrap}
 @media (min-width:641px){.hnav-card{flex-direction:row;gap:8px;min-height:48px;padding:0 12px}}
+
+/* 上一个 / 下一个（ui-seq，js 在 js/shared/ui-seq.js，母版在 home-pantry/shared/）：详情页里接着看清单的前一条 / 后一条。【待搬】接入的站多了以后连同 home-pantry 的同一块一起搬进 shared/ui.css（母版 + 各站副本）。
+ * card（.seq-row 里，电脑）= 小号按钮；bar = 手机底部悬浮条，让开底部导航（nav.tabs）。 */
+.ui-seq{display:inline-flex;align-items:center;gap:2px}
+.ui-seq .ui-btn{padding-inline:14px;font-size:22px;line-height:1}
+.ui-seq .ui-btn[data-size="sm"]{padding-inline:12px;font-size:20px}
+.ui-seq-n{min-width:4.2em;text-align:center;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ui-seq[data-variant="bar"]{display:none}
+.seq-row{display:flex;justify-content:flex-end;margin:0 0 8px}
+@media (max-width:640px){.seq-row,.ui-seq[data-variant="card"]{display:none}
+  .ui-seq[data-variant="bar"]{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:26;display:flex;justify-content:space-between;gap:6px;width:min(760px,calc(100vw - 24px));box-sizing:border-box;padding:6px 8px;border-radius:14px;background:var(--surface);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.18)}
+  .ui-seq[data-variant="bar"] .ui-btn{flex:1 1 0;justify-content:center}
+  .ui-seq[data-variant="bar"] .ui-seq-n{flex:none;align-self:center}
+  body:has(.ui-seq[data-variant="bar"]) main{padding-bottom:140px}}

@@ -9,7 +9,9 @@ import { labDefaults, labUnit } from "./lab-units.js";
 import { EXTRACT_SYSTEM, ageYears, bmiOf, daysBetween, dueItems, fromShow, labFlag, labName, latest, metricFlag, metricsOf, parseExtract, series, toShow, unitOf } from "./health-lib.js";
 import * as hl from "./hl.js";
 import { dietHTML, planAct, planHTML, todayPlanHTML, workoutHTML } from "./health-plan-ui.js";
-import { visitAct, visitDetailHTML, visitsListHTML } from "./health-visits.js";
+import { saveVisitSeq, visitAct, visitDetailHTML, visitsListHTML } from "./health-visits.js";
+import { rememberScroll, restoreScrollFor } from "./scroll-restore.js";
+import { seqBind } from "./shared/ui-seq.js";
 import { labAct, labItemHTML, panelAiHTML } from "./health-labs.js";
 import { reviewAct, reviewHTML } from "./health-review.js";
 import * as pg from "./pager.js";
@@ -17,7 +19,7 @@ import { closeSheet, drawForm, getForm, openForm, readForm } from "./sheet.js";
 import { fabMenu, pageHead, routeNav, secHead } from "./ui.js";
 import { filterBar, summaryHTML } from "./health-nav.js";
 import { peopleBlockHTML, personAct } from "./health-people.js";
-import { render } from "./views.js";
+import { render, replaceNextRoute } from "./views.js";
 import { attachHTML, attachPayload, attachReset } from "./attach.js";
 
 /* ============ 健康页签（家人健康 · 阶段 1） ============
@@ -483,6 +485,8 @@ async function aiGo(mode){
   finally { const g = getForm(); if (g) { g.draft._aiBusy = false; drawForm(); } }
 }
 
+// 就诊详情的「上一次 / 下一次」（shared/ui-seq.js）：换一条就诊，网址只替换、不往历史里加条目，退出一次就回到清单
+seqBind(hash => { const ui = UI(); if (ui.view !== "visit" || !hash.startsWith("#visit:")) return; ui.visitId = hash.slice(7); replaceNextRoute(); render(); window.scrollTo(0, 0); });
 /* ---- 事件（events.js 把 data-hl 的按钮交给这里） ---- */
 async function hlAct(act, btn){
   const ui = UI(), d = btn.dataset;
@@ -491,8 +495,8 @@ async function hlAct(act, btn){
     case "eye": ui.show = d.v === "1"; render(); return;   // 健康数值 显示 / 隐藏（遮挡 = 模糊，js/health-nav.js）
     case "view": ui.view = d.v; S.fpop = null; render(); window.scrollTo(0, 0); return;
     case "metric": ui.metric = d.v; render(); requestAnimationFrame(() => document.querySelector(".hl-chart")?.scrollIntoView({ block: "nearest", behavior: "smooth" })); return;
-    case "lab-open": ui.labKey = d.v; ui.back = ui.view; ui.view = "lab"; pg.reset("hlLabRec"); render(); window.scrollTo(0, 0); return;
-    case "back": ui.view = ui.back && ui.back !== ui.view ? ui.back : parentView(ui.view) === ui.view ? "overview" : parentView(ui.view); ui.back = null; render(); window.scrollTo(0, 0); return;
+    case "lab-open": rememberScroll(ui.view); ui.labKey = d.v; ui.back = ui.view; ui.view = "lab"; pg.reset("hlLabRec"); render(); window.scrollTo(0, 0); return;
+    case "back": ui.view = ui.back && ui.back !== ui.view ? ui.back : parentView(ui.view) === ui.view ? "overview" : parentView(ui.view); ui.back = null; render(); if (!restoreScrollFor(ui.view)) window.scrollTo(0, 0); return;
     case "lab-chart": ui.metric = d.v; ui.view = "overview"; render(); return;
     case "units": saveJSON(UNIT_KEY, d.v); render(); return;
     case "new-visit": openVisit(null); return;
@@ -500,7 +504,7 @@ async function hlAct(act, btn){
     case "bt-extra": { readForm(); const f = getForm(); if (f) { f.draft.extra.push({ name: "", value: "", unit: "" }); f.draft.panel = "other"; drawForm(); } return; }
     case "new-measure": openMeasure(null); return;
     case "edit-visit": { const v = S.hl.visits.find(x => x.id === d.id); if (v) openVisit(v); return; }
-    case "open-visit": ui.visitId = d.id; ui.back = ui.view; ui.view = "visit"; render(); window.scrollTo(0, 0); return;
+    case "open-visit": rememberScroll(ui.view); saveVisitSeq(ui.who); ui.visitId = d.id; ui.back = ui.view; ui.view = "visit"; render(); window.scrollTo(0, 0); return;
     case "edit-lab": { const x = S.hl.labs.find(y => y.id === d.id); if (x) openLab(x); return; }
     case "edit-measure": { const m = S.hl.measures.find(y => y.id === d.id); if (m) openMeasure(m); return; }
     case "edit-profile": openProfile(); return;

@@ -29,6 +29,7 @@ import { viewHealth, openPendingNew } from "./health.js";
 import { viewTasks } from "./tasks.js";
 import { pendingCount } from "./tk.js";
 import { crumbHTML, routeNav } from "./ui.js";
+import { restoreScrollFor } from "./scroll-restore.js";
 
 /* ============ 渲染 ============ */
 const TAB_LABELS = { today: "今天", tasks: "任务", health: "健康", prayer: "祷告", me: "我的" };
@@ -103,7 +104,7 @@ function syncRoute(){
 }
 // 改了网址里的 #：跳到那一页（有的浏览器先派发 popstate，表单的关闭逻辑会抢先重画一次，所以 render 开头也查一遍）
 function adoptRoute(){ if (routeHash === null || location.hash === routeHash || !readRoute()) return false; restoreRoute(); fromUrl = true; return true; }
-window.addEventListener("hashchange", () => { if (adoptRoute()) { render(); window.scrollTo(0, 0); } });
+window.addEventListener("hashchange", () => { if (adoptRoute()) { render(); if (!(S.tab === "health" && S.hlUi && restoreScrollFor(S.hlUi.view))) window.scrollTo(0, 0); } });   // 浏览器后退回就诊 / 化验清单：回到刚才的位置
 /** 面包屑：第一项带「‹ 」，中间项可点，最后一项加粗当标题 */
 function crumbNav(parts, cls = ""){
   return crumbHTML(parts.map(x => ({ label: t(x.label), attrs: x.tab ? `data-tab="${x.tab}"` : "" })), { cls: `route ${cls}`.trim() });   // 目录是整棵页面树（js/nav-tree.js）
@@ -169,4 +170,6 @@ function gateHTML(){
   return "";
 }
 
-export { renderStatus, render, renderBg, refreshSettingsIfOpen, gateHTML, crumbNav, SUB, restoreRoute };
+/** 下一次写网址只替换、不加历史条目（详情页里的「上一次 / 下一次」翻页用） */
+function replaceNextRoute(){ fromUrl = true; }
+export { replaceNextRoute, renderStatus, render, renderBg, refreshSettingsIfOpen, gateHTML, crumbNav, SUB, restoreRoute };

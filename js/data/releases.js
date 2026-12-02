@@ -3,6 +3,10 @@
    写给家人看的话：标题一句话，要点 1–4 条、每条一句，不写技术词。k：new 新功能 / better 改进 / fix 修复。
    页面和样式在 js/releases-ui.js（四个姊妹应用共用，别单独改）。 */
 export const RELEASES = [
+  { v: "2026-12-02.1", title: { zh: "就诊详情：可以直接看上一次、下一次；返回清单回到原位", en: "Visit details: jump to the previous or next visit; going back keeps your place" }, items: [
+    { k: "new", zh: "从健康 → 就诊的清单点进某次就诊后，页面右上（手机在屏幕下方）多了「‹ 3 / 12 ›」，一点就能接着看清单里的上一次、下一次，顺序和你进来时的搜索、筛选、排序一致。", en: "After opening a visit from Health → Visits, a ‹ 3 / 12 › control appears at the top right (at the bottom of the screen on a phone): tap it to move to the previous or next visit in the same searched, filtered, sorted list." },
+    { k: "fix", zh: "从就诊或化验详情返回清单时，回到刚才看的位置，不再跳到最顶上。", en: "Going back from a visit or lab detail now returns you to where you were in the list instead of the very top." }
+  ] },
   { v: "2026-11-30.2", title: { zh: "修复任务表单里下拉的文字被切掉", en: "Fixed dropdown text being clipped in the task form" }, items: [
     { k: "fix", zh: "新建 / 编辑任务时，大类、小类下拉里的文字现在上下居中，不再被框的下边遮住一部分。", en: "Category and Subcategory text in the task form is now vertically centered and no longer cut off." }
   ] },

@@ -12,6 +12,8 @@ import * as pg from "./pager.js";
 import { secHead } from "./ui.js";
 import { setPageBar } from "./health-nav.js";
 import { render, renderBg } from "./views.js";
+import { seqSave } from "./shared/ui-seq.js";
+import { seqPair } from "./seq-row.js";
 
 /* ============ 健康 · 就诊（2026-11-03） ============
    列表两种视图：行（紧凑，一次就诊一行）和时间线（按年月分组，竖线串起来）。
@@ -35,6 +37,8 @@ function filtered(key){
   const by = { new: (a, b) => b.day.localeCompare(a.day), old: (a, b) => a.day.localeCompare(b.day), kind: (a, b) => String(a.kind).localeCompare(String(b.kind)) || b.day.localeCompare(a.day) }[f.sort] || ((a, b) => b.day.localeCompare(a.day));
   return list.sort(by);
 }
+/** 点进详情的那一刻存清单当前（筛选、排序后）的完整顺序（不是「继续加载」截断后的）：详情页的「上一次 / 下一次」用 */
+export const saveVisitSeq = key => seqSave("visit", filtered(key).map(v => v.id));
 const placeText = v => [v.place && PLACES[v.place] ? `${PLACES[v.place].icon} ${t(PLACES[v.place].label)}` : "", v.location].filter(Boolean).join(" · ");
 
 /* ---- 列表 ---- */
@@ -84,7 +88,8 @@ function visitDetailHTML(who){
   const k = VISIT_KINDS[v.kind] || VISIT_KINDS.other, data = hl.dataOf(v.subject), labs = data.labs.filter(x => x.visit_id === v.id);
   const row = (label, val) => (val ? `<div class="hl-prof-row"><span class="muted">${t(label)}</span><span>${val}</span></div>` : "");
   const bill = new URLSearchParams({ bill: "new", kind: "medical", provider: [v.location, v.provider].filter(Boolean).join(" · ").slice(0, 60), date: v.day, patient: (hl.person(v.subject) || {}).name || "" });
-  return `    <div class="panel hl-vd">
+  const seq = seqPair("visit", v.id, { hashOf: id => "#visit:" + id, labels: { prev: t("上一次"), next: t("下一次"), group: t("在当前清单里切换就诊") }, has: x => S.hl.visits.some(y => y.id === x) });   // 从就诊清单点进来才有
+  return `${seq.row}<div class="panel hl-vd">
       <div class="hl-vd-head"><h2>${k.icon} ${esc(t(k.label))}</h2><span class="num muted">${esc(fmtDay(v.day))}</span>${v.ai_used ? `<span class="ui-badge" data-tone="accent">${t("AI 读图")}</span>` : ""}</div>
       ${row("地点", esc(placeText(v)))}${row("医生 / 科室", esc(v.provider))}${row("就诊原因", esc(v.reason))}${row("体征", esc(vitalsText(v.vitals || {})))}
       ${row("诊断", esc(v.diagnosis))}${v.advice ? `<div class="hl-advice" style="margin-top:8px"><span class="muted">${t("医生建议")}：</span>${esc(v.advice)}</div>` : ""}
@@ -93,7 +98,7 @@ function visitDetailHTML(who){
         <a class="ui-btn" data-tone="ghost" href="${esc(PANTRY + "#/bills/onetime?" + bill.toString())}" target="_blank" rel="noopener">🧾 ${t("去爱家记医疗账单")} ↗</a></div>
       <p class="small muted" style="margin:6px 0 0">${t("爱家小助手是另一个数据库：这里只是打开爱家的一次性账单表单，把地点、日期、就诊人带过去预填，两边不互相关联。")}</p></div>
     ${labs.length ? `${secHead(t("这次的化验"), "", t("{n} 项", { n: labs.length }))}<div class="panel hl-labs-ov">${labs.map(x => { const f = labFlag(x); return `<button class="hl-vd-lab ${f ? "flag-" + f : ""}" data-hl="lab-open" data-v="${esc(x.code || x.name)}"><span>${esc(labName(x, lang()))}</span><b class="num">${esc(+(+x.value).toFixed(2))}</b><small class="muted">${esc(x.unit || "")} · ${t("参考 {r}", { r: rangeText(x) || "—" })}</small>${f ? `<span class="ui-badge" data-tone="${f === "high" ? "danger" : "caution"}">${t(f === "high" ? "偏高" : "偏低")}</span>` : ""}</button>`; }).join("")}</div>` : ""}
-    ${aiVisitHTML(v)}`;
+    ${aiVisitHTML(v)}${seq.bar}`;
 }
 function aiVisitHTML(v){
   const a = v.ai, busy = S.hlAiBusy === "visit:" + v.id;
