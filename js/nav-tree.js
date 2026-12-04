@@ -9,7 +9,7 @@ const TREE = [
   ["任务", "#/tasks", [["今日", "#/tasks/today"], ["清单", "#/tasks/list"], ["计划", "#/tasks/plan"]]],
   ["健康", "#/health", [["概览", "#/health"], ["就诊", "#/health/visits"], ["化验", "#/health/labs"], ["测量", "#/health/measures"], ["计划", "#/health/plan"], ["训练", "#/health/workout"], ["饮食", "#/health/diet"], ["档案", "#/health/profile"]]],
   ["祷告", "#/prayer", [["读经", "#/prayer/read"], ["灵修", "#/prayer/notes"], ["祷告", "#/prayer/pray"]]],
-  ["我的", "#/me", [["发布日志", "#/me/releases"]]],
+  ["我的", "#/me", [["发布日志", "#/me/releases"], ["姐妹站点", "#/me/sites"]]],
 ];
 
 /** 当前页的网址（和 views.js 的 routeOf 同一套；这里只要「页面级」，不含详情 id） */
@@ -21,6 +21,7 @@ function currentHash(){
   if (tab === "records") return "#/today/records";
   if (tab === "herocfg") return "#/today/herocfg";
   if (tab === "releases") return "#/me/releases";
+  if (tab === "sites") return "#/me/sites";
   if (tab === "tasks") { const s = (S.tkUi || {}).seg; return !s || s === "home" ? "#/tasks" : "#/tasks/" + s; }
   if (tab === "prayer") return !S.prayerView || S.prayerView === "home" ? "#/prayer" : "#/prayer/" + S.prayerView;
   if (tab === "health") { const v = ({ visit: "visits", lab: "labs" })[hu.view] || hu.view; return !v || v === "overview" ? "#/health" : "#/health/" + v; }

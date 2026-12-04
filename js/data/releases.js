@@ -3,6 +3,11 @@
    写给家人看的话：标题一句话，要点 1–4 条、每条一句，不写技术词。k：new 新功能 / better 改进 / fix 修复。
    页面和样式在 js/releases-ui.js（四个姊妹应用共用，别单独改）。 */
 export const RELEASES = [
+  { v: "2026-12-04.1", title: { zh: "新增「我的 → 姐妹站点」页，按 homeworks / sideworks 分组", en: "New Me → Sister sites page, grouped as homeworks / sideworks" }, items: [
+    { k: "new", zh: "我的 → 姐妹站点：一个单独的页面，按 homeworks（家庭应用）和 sideworks（个人小工具）两组列出所有站点的链接。", en: "Me → Sister sites: a page of its own listing every site in two groups, homeworks (family apps) and sideworks (side projects)." },
+    { k: "better", zh: "右上角的应用切换里不再有「稻种账本」（它归到 sideworks 了），在姐妹站点页里还能找到。", en: "Rice Seed Ledger no longer appears in the top-right app switcher (it now lives in sideworks); find it on the Sister sites page." },
+    { k: "better", zh: "原来「我的」页底部的姐妹应用列表，换成一行进入新页面的入口。", en: "The sister-app list at the bottom of Me is now a single row that opens the new page." },
+  ] },
   { v: "2026-12-02.1", title: { zh: "就诊详情：可以直接看上一次、下一次；返回清单回到原位", en: "Visit details: jump to the previous or next visit; going back keeps your place" }, items: [
     { k: "new", zh: "从健康 → 就诊的清单点进某次就诊后，页面右上（手机在屏幕下方）多了「‹ 3 / 12 ›」，一点就能接着看清单里的上一次、下一次，顺序和你进来时的搜索、筛选、排序一致。", en: "After opening a visit from Health → Visits, a ‹ 3 / 12 › control appears at the top right (at the bottom of the screen on a phone): tap it to move to the previous or next visit in the same searched, filtered, sorted list." },
     { k: "fix", zh: "从就诊或化验详情返回清单时，回到刚才看的位置，不再跳到最顶上。", en: "Going back from a visit or lab detail now returns you to where you were in the list instead of the very top." }

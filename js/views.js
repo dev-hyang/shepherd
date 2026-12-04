@@ -16,7 +16,7 @@ import { S } from "./core/state.js";
 import { $, esc, keepForms } from "./core/util.js";
 import { WEEKDAY } from "./data/kinds.js";
 import { releasesView } from "./releases-lazy.js";
-import { viewMe } from "./me.js";
+import { viewMe, sitesView } from "./me.js";
 import { viewPrayer } from "./prayer.js";
 import { viewHabits, viewReview } from "./habits-page.js";
 import { habitsNavHTML, HABIT_TABS } from "./habits-nav.js";
@@ -35,7 +35,7 @@ import { restoreScrollFor } from "./scroll-restore.js";
 const TAB_LABELS = { today: "今天", tasks: "任务", health: "健康", prayer: "祷告", me: "我的" };
 const VIEWS = { today: viewToday, tasks: viewTasks, health: viewHealth, prayer: viewPrayer, me: viewMe };
 /* 子页：挂在某个底部页签下面，顶部显示完整路径（像爱家小助手）：‹ 我的 / 咩咩咩。parent 也可以是另一个子页，路径一路显示到底部页签 */
-const SUB = { releases: { parent: "me", label: "发布日志", view: releasesView, open: true }, habits: { parent: "today", label: "今日打卡", view: viewHabits }, review: { parent: "today", label: "回顾", view: viewReview }, records: { parent: "today", label: "记录", view: viewRecords }, herocfg: { parent: "today", label: "顶部卡片", view: viewHeroCfg } };   // 发布日志：js/releases-ui.js，数据在 js/data/releases.js
+const SUB = { releases: { parent: "me", label: "发布日志", view: releasesView, open: true }, sites: { parent: "me", label: "姐妹站点", view: sitesView, open: true }, habits: { parent: "today", label: "今日打卡", view: viewHabits }, review: { parent: "today", label: "回顾", view: viewReview }, records: { parent: "today", label: "记录", view: viewRecords }, herocfg: { parent: "today", label: "顶部卡片", view: viewHeroCfg } };   // 发布日志：js/releases-ui.js，数据在 js/data/releases.js
 /** 子页一路往上找到它所在的底部页签（今天 / 习惯 / 顶部卡片 → 今天） */
 const rootOf = tab => { let p = tab; while (SUB[p]) p = SUB[p].parent; return p; };
 function crumbParts(tab){
@@ -56,7 +56,7 @@ function readRoute(hash = location.hash){
   const TODAY_SUBS = { checkin: "habits", review: "review", records: "records", herocfg: "herocfg" };   // 网址里的名字 → 页面
   if (tab === "today" && sub === "habits") { tab = TODAY_SUBS[id] || "habits"; sub = id = ""; }   // 旧网址 #/today/habits[/…]
   else if (tab === "today" && TODAY_SUBS[sub]) { tab = TODAY_SUBS[sub]; sub = id = ""; }
-  else if (tab === "me" && sub === "releases") { tab = "releases"; sub = ""; }
+  else if (tab === "me" && (sub === "releases" || sub === "sites")) { tab = sub; sub = ""; }
   else if (tab === "health" && (sub === "visits" || sub === "labs") && id) { sub = sub === "visits" ? "visit" : "lab"; }
   return ROUTE_TABS.has(tab) ? { tab, sub: sub || "", id: id || "", q: new URLSearchParams(m[2] || "") } : null;
 }
