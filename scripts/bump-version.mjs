@@ -6,8 +6,10 @@
  *       · 版本号格式对；发布日志最上面一条的版本号 = 当前版本号；
  *       · 和上一条发布日志比：同一天 → N 必须是上一条 + 1；换了一天 → N 必须是 1；日期不能倒退。
  *   旧历史不追溯，只看最上面两条。
- * 版本文件和发布日志文件的位置各应用不同，下面的候选清单里找到哪个用哪个。 */
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+ * 版本文件和发布日志文件的位置各应用不同，下面的候选清单里找到哪个用哪个。
+ * 发布日志也可以按月分文件放在 js/releases/YYYY-MM.js（最新一月最上面一条是最新版本）；
+ * 这种方式下 --check 还会确认每个月份文件都登记在 js/releases/index.js 里。 */
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -18,11 +20,14 @@ const RE_VER = /^(\d{4})-(\d{2})-(\d{2})\.(\d+)$/;
 const read = (p) => readFileSync(p, "utf8");
 
 const versionFile = VERSION_FILES.map((p) => join(ROOT, p)).find((p) => existsSync(p) && /APP_VERSION\s*=\s*"/.test(read(p)));
-const releaseFile = RELEASE_FILES.map((p) => join(ROOT, p)).find((p) => existsSync(p) && /export const RELEASES/.test(read(p)));
+const MONTH_DIR = join(ROOT, "js/releases");
+const monthFiles = existsSync(MONTH_DIR) ? readdirSync(MONTH_DIR).filter((f) => /^\d{4}-\d{2}\.js$/.test(f)).sort().reverse() : [];
+const releaseFile = monthFiles.length ? MONTH_DIR : RELEASE_FILES.map((p) => join(ROOT, p)).find((p) => existsSync(p) && /export const RELEASES/.test(read(p)));
 if (!versionFile || !releaseFile) { console.error("找不到版本文件或发布日志文件（看 scripts/bump-version.mjs 顶部的候选清单）"); process.exit(2); }
 
 const current = read(versionFile).match(/APP_VERSION\s*=\s*"([^"]+)"/)?.[1];
-const releases = [...read(releaseFile).matchAll(/\{\s*v:\s*"([^"]+)"/g)].map((m) => m[1]);
+const releaseText = monthFiles.length ? monthFiles.map((f) => read(join(MONTH_DIR, f))).join("\n") : read(releaseFile);   // 月份文件：新月在前
+const releases = [...releaseText.matchAll(/\{\s*v:\s*"([^"]+)"/g)].map((m) => m[1]);
 const parse = (v) => { const m = RE_VER.exec(v || ""); return m ? { day: `${m[1]}-${m[2]}-${m[3]}`, n: +m[4] } : null; };
 const today = (() => { const d = new Date(), p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; })();
 
@@ -38,6 +43,10 @@ function check() {
     if (c.day < p.day) errs.push(`日期倒退：${current} 在 ${releases[1]} 之后`);
     else if (c.day === p.day && c.n !== p.n + 1) errs.push(`同一天的序号要连续：${releases[1]} 之后应该是 ${p.day}.${p.n + 1}，现在是 ${current}`);
     else if (c.day > p.day && c.n !== 1) errs.push(`新的一天序号要从 1 开始：${releases[1]} 之后应该是 ${c.day}.1，现在是 ${current}`);
+  }
+  if (monthFiles.length) {
+    const idx = existsSync(join(MONTH_DIR, "index.js")) ? read(join(MONTH_DIR, "index.js")) : "";
+    for (const f of monthFiles) if (!idx.includes(`"./${f}"`)) errs.push(`js/releases/${f} 没有登记在 js/releases/index.js 的 MONTHS 里（新的一月要加一行）`);
   }
   if (errs.length) { console.error("✖ 版本号检查没过：\n  " + errs.join("\n  ")); process.exit(1); }
   console.log(`版本号 ${current} 没问题`);
